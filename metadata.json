@@ -1,0 +1,8 @@
+{
+  "name": "Doors 8-Bit",
+  "description": "Top-down 8-bit horror hotel escape game with procedural rooms, entities, sublevels, shop, and multiplayer.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

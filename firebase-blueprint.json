@@ -1,0 +1,120 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated player profile, currency, unlocks, and run statistics.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "displayName": { "type": "string", "description": "Player display name." },
+        "coins": { "type": "integer", "description": "Total doorknobs currency." },
+        "voidCoins": { "type": "integer", "description": "Void coins currency." },
+        "revives": { "type": "integer", "description": "Extra revives owned." },
+        "bestDoor": { "type": "integer", "description": "Highest door reached." },
+        "totalDoors": { "type": "integer", "description": "Cumulative doors opened." },
+        "deaths": { "type": "integer", "description": "Total deaths." },
+        "games": { "type": "integer", "description": "Total runs started." },
+        "wins": { "type": "integer", "description": "Total hotel escapes." },
+        "activeSkin": { "type": "string", "description": "Selected player palette/skin key." },
+        "achievements": { "type": "array", "description": "Unlocked achievement IDs." },
+        "ownedSkins": { "type": "array", "description": "Purchased skin IDs." },
+        "journal": { "type": "array", "description": "Discovered entity journal IDs." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp." }
+      },
+      "required": ["userId", "displayName", "coins", "voidCoins", "revives", "bestDoor", "totalDoors", "deaths", "games", "wins", "activeSkin", "achievements", "ownedSkins", "journal", "createdAt", "updatedAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "High score entry per category and player.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "category": { "type": "string", "enum": ["door", "coins", "wins", "t100"] },
+        "score": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "category", "score", "createdAt", "updatedAt"]
+    },
+    "GameRoom": {
+      "title": "GameRoom",
+      "description": "Multiplayer lobby and live session metadata.",
+      "type": "object",
+      "properties": {
+        "hostId": { "type": "string" },
+        "hostName": { "type": "string" },
+        "name": { "type": "string" },
+        "privateRoom": { "type": "boolean" },
+        "hasPasscode": { "type": "boolean" },
+        "passcodeHash": { "type": "string" },
+        "status": { "type": "string", "enum": ["lobby", "playing", "finished"] },
+        "playerCount": { "type": "integer" },
+        "currentRoom": { "type": "integer" },
+        "seed": { "type": "integer" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostId", "hostName", "name", "privateRoom", "hasPasscode", "passcodeHash", "status", "playerCount", "currentRoom", "seed", "memberUids", "createdAt", "updatedAt"]
+    },
+    "RoomPlayer": {
+      "title": "RoomPlayer",
+      "description": "Real-time player state in a multiplayer room.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "hostId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "px": { "type": "number" },
+        "py": { "type": "number" },
+        "dir": { "type": "integer" },
+        "roomNum": { "type": "integer" },
+        "hp": { "type": "integer" },
+        "hidden": { "type": "boolean" },
+        "downed": { "type": "boolean" },
+        "coins": { "type": "integer" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "hostId", "displayName", "px", "py", "dir", "roomNum", "hp", "hidden", "downed", "coins", "memberUids", "createdAt", "updatedAt"]
+    },
+    "RoomMessage": {
+      "title": "RoomMessage",
+      "description": "In-lobby or in-game chat message inside a multiplayer room.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "text": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "senderName", "text", "memberUids", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User-owned Doors 8-Bit profile and progression."
+    },
+    "/leaderboards/{entryId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Top player scores indexed by category."
+    },
+    "/rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/GameRoom" },
+      "description": "Multiplayer server lobbies and active sessions."
+    },
+    "/rooms/{roomId}/players/{playerId}": {
+      "schema": { "$ref": "#/entities/RoomPlayer" },
+      "description": "Synchronized player positions and vitals in a room."
+    },
+    "/rooms/{roomId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/RoomMessage" },
+      "description": "Room chat messages scoped to room members."
+    }
+  }
+}

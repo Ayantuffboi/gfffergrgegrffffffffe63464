@@ -1,0 +1,253 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidStringList(list, maxLen) {
+      return list is list && list.size() <= maxLen && (list.size() == 0 || list[0] is string);
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+               'userId', 'displayName', 'coins', 'voidCoins', 'revives',
+               'bestDoor', 'totalDoors', 'deaths', 'games', 'wins',
+               'activeSkin', 'achievements', 'ownedSkins', 'journal',
+               'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'userId', 'displayName', 'coins', 'voidCoins', 'revives',
+               'bestDoor', 'totalDoors', 'deaths', 'games', 'wins',
+               'activeSkin', 'achievements', 'ownedSkins', 'journal',
+               'createdAt', 'updatedAt'
+             ]) &&
+             data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 30 &&
+             data.coins is int && data.coins >= 0 && data.coins <= 10000000 &&
+             data.voidCoins is int && data.voidCoins >= 0 && data.voidCoins <= 1000000 &&
+             data.revives is int && data.revives >= 0 && data.revives <= 999 &&
+             data.bestDoor is int && data.bestDoor >= 0 && data.bestDoor <= 1000 &&
+             data.totalDoors is int && data.totalDoors >= 0 && data.totalDoors <= 10000000 &&
+             data.deaths is int && data.deaths >= 0 && data.deaths <= 1000000 &&
+             data.games is int && data.games >= 0 && data.games <= 1000000 &&
+             data.wins is int && data.wins >= 0 && data.wins <= 1000000 &&
+             data.activeSkin is string && data.activeSkin.size() <= 40 &&
+             isValidStringList(data.achievements, 60) &&
+             isValidStringList(data.ownedSkins, 60) &&
+             isValidStringList(data.journal, 60) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return data.keys().hasAll(['userId', 'displayName', 'category', 'score', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['userId', 'displayName', 'category', 'score', 'createdAt', 'updatedAt']) &&
+             data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 30 &&
+             data.category in ['door', 'coins', 'wins', 't100'] &&
+             data.score is int && data.score >= 0 && data.score <= 10000000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidGameRoom(data) {
+      return data.keys().hasAll([
+               'hostId', 'hostName', 'name', 'privateRoom', 'hasPasscode',
+               'passcodeHash', 'status', 'playerCount', 'currentRoom', 'seed',
+               'memberUids', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'hostId', 'hostName', 'name', 'privateRoom', 'hasPasscode',
+               'passcodeHash', 'status', 'playerCount', 'currentRoom', 'seed',
+               'memberUids', 'createdAt', 'updatedAt'
+             ]) &&
+             data.hostId is string && data.hostId.size() >= 1 && data.hostId.size() <= 128 &&
+             data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 30 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 32 &&
+             data.privateRoom is bool &&
+             data.hasPasscode is bool &&
+             data.passcodeHash is string && data.passcodeHash.size() <= 64 &&
+             data.status in ['lobby', 'playing', 'finished'] &&
+             data.playerCount is int && data.playerCount >= 1 && data.playerCount <= 6 &&
+             data.currentRoom is int && data.currentRoom >= 0 && data.currentRoom <= 500 &&
+             data.seed is int &&
+             isValidStringList(data.memberUids, 6) && data.memberUids.size() >= 1 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidRoomPlayer(data) {
+      return data.keys().hasAll([
+               'userId', 'hostId', 'displayName', 'px', 'py', 'dir',
+               'roomNum', 'hp', 'hidden', 'downed', 'coins', 'memberUids',
+               'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'userId', 'hostId', 'displayName', 'px', 'py', 'dir',
+               'roomNum', 'hp', 'hidden', 'downed', 'coins', 'memberUids',
+               'createdAt', 'updatedAt'
+             ]) &&
+             data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.hostId is string && data.hostId.size() >= 1 && data.hostId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 30 &&
+             (data.px is int || data.px is float) &&
+             (data.py is int || data.py is float) &&
+             data.dir is int && data.dir >= 0 && data.dir <= 3 &&
+             data.roomNum is int && data.roomNum >= 0 && data.roomNum <= 500 &&
+             data.hp is int && data.hp >= 0 && data.hp <= 500 &&
+             data.hidden is bool &&
+             data.downed is bool &&
+             data.coins is int && data.coins >= 0 && data.coins <= 10000000 &&
+             isValidStringList(data.memberUids, 6) && data.memberUids.size() >= 1 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidRoomMessage(data) {
+      return data.keys().hasAll(['userId', 'senderName', 'text', 'memberUids', 'createdAt']) &&
+             data.keys().hasOnly(['userId', 'senderName', 'text', 'memberUids', 'createdAt']) &&
+             data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 30 &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 160 &&
+             isValidStringList(data.memberUids, 6) && data.memberUids.size() >= 1 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get, list: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == request.auth.uid;
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'coins', 'voidCoins', 'revives',
+                         'bestDoor', 'totalDoors', 'deaths', 'games', 'wins',
+                         'activeSkin', 'achievements', 'ownedSkins', 'journal', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    match /leaderboards/{entryId} {
+      allow get: if isSignedIn() && isValidId(entryId);
+      allow list: if isSignedIn() && resource.data.category in ['door', 'coins', 'wins', 't100'];
+
+      allow create: if isSignedIn() &&
+                       isValidId(entryId) &&
+                       isValidLeaderboardEntry(incoming()) &&
+                       incoming().userId == request.auth.uid &&
+                       entryId == incoming().category + '_' + request.auth.uid;
+
+      allow update: if isSignedIn() &&
+                       isValidId(entryId) &&
+                       isValidLeaderboardEntry(incoming()) &&
+                       existing().userId == request.auth.uid &&
+                       incoming().userId == existing().userId &&
+                       incoming().category == existing().category &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'score', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(entryId) && existing().userId == request.auth.uid;
+    }
+
+    match /rooms/{roomId} {
+      allow get: if isSignedIn() && isValidId(roomId);
+      allow list: if isSignedIn() &&
+                     resource.data.privateRoom == false;
+
+      allow create: if isSignedIn() &&
+                       isValidId(roomId) &&
+                       isValidGameRoom(incoming()) &&
+                       incoming().hostId == request.auth.uid &&
+                       incoming().status == 'lobby' &&
+                       request.auth.uid in incoming().memberUids;
+
+      allow update: if isSignedIn() &&
+                       isValidId(roomId) &&
+                       isValidGameRoom(incoming()) &&
+                       incoming().hostId == existing().hostId &&
+                       incoming().createdAt == existing().createdAt &&
+                       existing().status != 'finished' && (
+                         (request.auth.uid == existing().hostId &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'currentRoom', 'seed', 'playerCount', 'memberUids', 'updatedAt'])) ||
+                         ((existing().status == 'lobby' || request.auth.uid in existing().memberUids) &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['playerCount', 'memberUids', 'updatedAt']))
+                       );
+
+      allow delete: if isSignedIn() && isValidId(roomId) && existing().hostId == request.auth.uid;
+
+      match /players/{playerId} {
+        allow get: if isSignedIn() && isValidId(playerId) &&
+                      (request.auth.uid in existing().memberUids || request.auth.uid == existing().hostId);
+        allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+
+        allow create: if isSignedIn() &&
+                         isValidId(playerId) &&
+                         isValidRoomPlayer(incoming()) &&
+                         request.auth.uid == playerId &&
+                         incoming().userId == request.auth.uid &&
+                         request.auth.uid in incoming().memberUids &&
+                         exists(/databases/$(database)/documents/rooms/$(roomId)) &&
+                         request.auth.uid in get(/databases/$(database)/documents/rooms/$(roomId)).data.memberUids;
+
+        allow update: if isSignedIn() &&
+                         isValidId(playerId) &&
+                         isValidRoomPlayer(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().hostId == existing().hostId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (request.auth.uid == playerId || request.auth.uid == existing().hostId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'displayName', 'px', 'py', 'dir', 'roomNum', 'hp',
+                           'hidden', 'downed', 'coins', 'memberUids', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(playerId) &&
+                         (request.auth.uid == playerId || request.auth.uid == existing().hostId);
+      }
+
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && isValidId(messageId) && request.auth.uid in existing().memberUids;
+        allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+
+        allow create: if isSignedIn() &&
+                         isValidId(messageId) &&
+                         isValidRoomMessage(incoming()) &&
+                         incoming().userId == request.auth.uid &&
+                         request.auth.uid in incoming().memberUids &&
+                         exists(/databases/$(database)/documents/rooms/$(roomId)) &&
+                         request.auth.uid in get(/databases/$(database)/documents/rooms/$(roomId)).data.memberUids;
+
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(messageId) && existing().userId == request.auth.uid;
+      }
+    }
+  }
+}
